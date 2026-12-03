@@ -1,5 +1,13 @@
 # @deanbot/field-notes
 
+## 1.0.3
+
+### Patch Changes
+
+- c6f74fd: The README says where notes and screenshots go, and how to keep them outside any repository for a page whose data shouldn't be committed, and outside any folder a web server serves: `serve --dir`, or `dir` in the Vite plugin's and the middleware's options.
+- bf94d24: The Vite plugin and `fieldNotesMiddleware()` answer 404 for request paths under the notes folder, in every form: with a query such as `?raw` or `?import`, through Vite's `/@fs/` or `/@id/`, from Vite's public folder, percent-encoded, or with `.`, `..` or doubled slashes. The middleware does this before a static file handler mounted after it. The Vite plugin also refuses to load modules from the notes folder.
+- 3a09180: The README points to a new recipe for pages with no dev server, such as a generated report: serve the page from a loopback static server, run `field-notes serve` beside it, and add its script tag. A page opened from `file://` can't send notes.
+
 ## 1.0.2
 
 ### Patch Changes

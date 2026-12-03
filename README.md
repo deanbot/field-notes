@@ -29,7 +29,7 @@ These are examples, not a complete list. Each has a recipe with the details, and
 ## Install
 
 ```sh
-npm install --save-dev --save-exact @deanbot/field-notes@1.0.2
+npm install --save-dev --save-exact @deanbot/field-notes@1.0.3
 npm audit signatures
 ```
 
@@ -87,7 +87,7 @@ TypeScript needs `<field-notes>` declared for JSX; [`examples/next/app/custom-el
 **No build step, or no npm.** `field-notes serve` runs the sink on its own and serves the widget as a script tag:
 
 ```sh
-npx @deanbot/field-notes@1.0.2 serve --port 4747
+npx @deanbot/field-notes@1.0.3 serve --port 4747
 ```
 
 ```html
@@ -99,7 +99,7 @@ The script tag also reads `data-enabled`, `data-trigger`, `data-offset`, `data-s
 To check the package before it runs, install that version to a folder of its own (`<dir>`, outside any project), verify it, and run its bin from there:
 
 ```sh
-npm install --prefix <dir> --ignore-scripts @deanbot/field-notes@1.0.2
+npm install --prefix <dir> --ignore-scripts @deanbot/field-notes@1.0.3
 npm audit signatures --prefix <dir>
 <dir>/node_modules/.bin/field-notes serve --port 4747
 ```
