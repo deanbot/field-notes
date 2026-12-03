@@ -2,6 +2,7 @@
 // (`apply: 'serve'`), and nothing happens until the dev server starts, so
 // `vite build` and `vite preview` never touch `.field-notes/`.
 import { resolve } from 'node:path';
+import { guardNotesFolder } from './guard.ts';
 import { type SinkHandler, createSinkHandler } from './handler.ts';
 import { DEFAULT_ALLOWED_ORIGINS } from './origin.ts';
 import { prepareSinkDir } from './setup.ts';
@@ -18,7 +19,7 @@ export interface FieldNotesViteOptions {
 
 /** The parts of Vite's dev server the plugin uses. */
 export interface FieldNotesViteServer {
-  readonly config: { readonly root: string };
+  readonly config: { readonly root: string; readonly base: string };
   readonly middlewares: { readonly use: (handler: SinkHandler) => unknown };
 }
 
@@ -43,16 +44,22 @@ export function fieldNotes(options: FieldNotesViteOptions = {}): FieldNotesViteP
     name: 'field-notes',
     apply: 'serve',
     configureServer: (server) => {
-      const dir = resolve(server.config.root, options.dir ?? '.field-notes');
+      const { root, base } = server.config;
+      const dir = resolve(root, options.dir ?? '.field-notes');
       const token = prepareSinkDir(dir);
-      // Before Vite's own middlewares, which would answer the path first.
+      // Before Vite's own middlewares, which would answer the path first, and
+      // would serve the notes folder's files as page assets.
       server.middlewares.use(
-        createSinkHandler({
+        guardNotesFolder(
+          createSinkHandler({
+            dir,
+            token,
+            allowedOrigins: [...DEFAULT_ALLOWED_ORIGINS, ...(options.origins ?? [])],
+            tokenToSameOrigin: true,
+          }),
           dir,
-          token,
-          allowedOrigins: [...DEFAULT_ALLOWED_ORIGINS, ...(options.origins ?? [])],
-          tokenToSameOrigin: true,
-        }),
+          { root, base },
+        ),
       );
     },
   };

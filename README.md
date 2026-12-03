@@ -37,7 +37,7 @@ npm audit signatures
 
 Then add the widget and somewhere for notes to go. Pick whichever fits your stack.
 
-**Vite.** The plugin takes notes on the dev server and writes them to `.field-notes/`:
+**Vite.** The plugin takes notes on the dev server and writes them to `.field-notes/`, and the dev server answers 404 for paths under that folder:
 
 ```ts
 // vite.config.ts
@@ -55,7 +55,7 @@ if (import.meta.env.DEV) mountFieldNotes();
 
 **Or put it in your own markup.** After `defineFieldNotes()`, a `<field-notes>` element in a template carries the widget while it's in the page. It takes the script tag's attributes without `data-`, such as `<field-notes position="bottom-left" surface="side">`, over the options given to `defineFieldNotes()`. In Vue, mark it as a custom element with `isCustomElement`. There's still one widget per page.
 
-**Express, Connect or a custom Node server.** Mount the middleware before any body parser. It stands aside when `NODE_ENV` is `production`:
+**Express, Connect or a custom Node server.** Mount the middleware before any body parser and any static file handler. It answers 404 for paths under its notes folder, mapped from the working directory, and stands aside when `NODE_ENV` is `production`:
 
 ```ts
 import { fieldNotesMiddleware } from '@deanbot/field-notes/middleware';
