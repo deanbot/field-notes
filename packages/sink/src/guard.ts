@@ -14,20 +14,31 @@ function within(dir: string, file: string): boolean {
   return rel === '' || (rel !== '..' && !rel.startsWith(`..${sep}`) && !isAbsolute(rel));
 }
 
+/** Whether the file path `file` is `dir` or under it, for any of `dirs`. */
+export function isFileUnderDir(file: string, dirs: readonly string[]): boolean {
+  const path = resolve(file);
+  return dirs.some((dir) => within(dir, path));
+}
+
 /** Where a server maps request paths onto the filesystem. */
 export interface ServedRoot {
-  /** The folder a request for `/` maps to. */
-  readonly root: string;
+  /**
+   * The folders a request for `/` maps to, such as Vite's root and its
+   * public folder.
+   */
+  readonly roots: readonly string[];
   /** A URL prefix stripped before mapping, such as Vite's `base`. Default `/`. */
   readonly base?: string | undefined;
 }
 
 /**
  * Whether `url` maps to `dir` or a path under it, for a server that maps
- * request paths onto `root`. The query is ignored, so `?raw`, `?import` and
- * `?url` forms map like the plain path. Vite's `/@fs/<absolute path>` maps to
- * that path. `dirs` holds the folder under each name it has (as resolved, and
- * with symlinks followed).
+ * request paths onto each of `roots`. The query is ignored, so `?raw`,
+ * `?import` and `?url` forms map like the plain path. Vite's prefixes are
+ * mapped as Vite maps them: `/@fs/<absolute path>` to that path, and
+ * `/@id/<id>` to the id, from each root and as an absolute path. `dirs`
+ * holds the folder under each name it has (as resolved, and with symlinks
+ * followed).
  */
 export function isUnderDir(url: string, dirs: readonly string[], served: ServedRoot): boolean {
   // The path as sent, up to the query: parsing `//x/y` against a base would
@@ -44,10 +55,20 @@ export function isUnderDir(url: string, dirs: readonly string[], served: ServedR
   path = posix.resolve('/', path);
   const base = served.base ?? '/';
   if (base !== '/' && path.startsWith(base)) path = `/${path.slice(base.length)}`;
-  const file = path.startsWith('/@fs/')
-    ? resolve(path.slice('/@fs'.length))
-    : resolve(served.root, `.${path}`);
-  return dirs.some((dir) => within(dir, file));
+  const files: string[] = [];
+  const map = (from: string): void => {
+    if (from.startsWith('/@fs/')) files.push(resolve(from.slice('/@fs'.length)));
+    else for (const root of served.roots) files.push(resolve(root, `.${from}`));
+  };
+  if (path.startsWith('/@id/')) {
+    // What's left is a module id: a path from the root, or an absolute path.
+    const id = posix.resolve('/', path.slice('/@id/'.length));
+    map(id);
+    files.push(resolve(id));
+  } else {
+    map(path);
+  }
+  return files.some((file) => isFileUnderDir(file, dirs));
 }
 
 /** `dir` as resolved and with symlinks followed. `dir` must exist. */

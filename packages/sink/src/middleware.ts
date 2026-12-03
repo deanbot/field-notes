@@ -42,5 +42,5 @@ export function fieldNotesMiddleware(options: FieldNotesMiddlewareOptions = {}):
     allowedOrigins: [...DEFAULT_ALLOWED_ORIGINS, ...(options.origins ?? [])],
     tokenToSameOrigin: true,
   });
-  return guardNotesFolder(sink, dir, { root: process.cwd() });
+  return guardNotesFolder(sink, dir, { roots: [process.cwd()] });
 }
