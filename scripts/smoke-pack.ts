@@ -16,6 +16,7 @@ interface PackageJson {
   dependencies?: Record<string, string>;
   peerDependencies?: Record<string, string>;
   optionalDependencies?: Record<string, string>;
+  scripts?: Record<string, string>;
 }
 
 const readJson = (path: string): PackageJson =>
@@ -76,6 +77,15 @@ try {
       const names = Object.keys(published[field] ?? {});
       assert(names.length === 0, `${field} is not empty: ${names.join(', ')}`);
     }
+  });
+
+  // The README says so, and that `--ignore-scripts` changes nothing for it.
+  check('published package.json has no install scripts', () => {
+    const { scripts = {} } = readJson(join(installed, 'package.json'));
+    const found = ['preinstall', 'install', 'postinstall', 'prepare'].filter(
+      (name) => name in scripts,
+    );
+    assert(found.length === 0, `install scripts: ${found.join(', ')}`);
   });
 
   check('README and LICENSE are included', () => {

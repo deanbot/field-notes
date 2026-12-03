@@ -1,6 +1,6 @@
 # The `field-notes` CLI
 
-Reads and serves the notes in a project's `.field-notes/` directory. `field-notes --help` lists every command. Each command takes `--dir <path>` for a notes directory other than `.field-notes`.
+Reads and serves the notes in a project's `.field-notes/` directory. In a project with `@deanbot/field-notes` installed, run it as `npx --no field-notes <command>`, which never installs it; outside a project, install a pinned version as the [README](../README.md#install) shows. `npx --no -- field-notes --help` lists every command: an option straight after `field-notes` needs the `--`, or npx takes it as its own. Each command takes `--dir <path>` for a notes directory other than `.field-notes`.
 
 ## Reading notes
 
@@ -69,7 +69,7 @@ field-notes tail [--json] [--since 2d] [--dir <path>]
 - **`--since`** first prints the notes already there that were created since then, as `list --since` would, then follows new ones. Use it rather than `list` followed by `tail`, which misses a note that lands between the two.
 - **Messages go to stderr:** `Watching …` once it's watching, `Skipped …` for a note that isn't valid (it's printed if it's fixed), and `Waiting for …` when `items/` doesn't exist yet.
 - **A new note** is a directory in `items/` that wasn't there when `tail` started, printed once its `note.md` is there. Notes changed by `resolve`, `wontfix` or `reopen` aren't printed again.
-- **When the reader goes away,** as with `field-notes tail --json | head -1`, `tail` exits with 0 the next time it prints.
+- **When the reader goes away,** as with `npx --no field-notes tail --json | head -1`, `tail` exits with 0 the next time it prints.
 
 `tail` uses a recursive file watch. Each change sends it to read `items/` again for directories it hasn't seen, so a burst of notes, or events the system merges or drops, can't lose a note or print one twice.
 

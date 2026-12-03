@@ -1,33 +1,19 @@
 // Fails when the docs describe something that doesn't exist: a CLI command or
 // option, a widget option in an options table, a script tag `data-*` attribute or a
 // `<field-notes>` attribute, or a file a relative link points at. Commands and options come
-// from the CLI's own OPTIONS table, so the docs and the CLI can't disagree.
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
-import { dirname, join, relative, resolve } from 'node:path';
+// from the CLI's own OPTIONS table, so the docs and the CLI can't disagree. Also fails on
+// a command that could download the CLI unpinned, and on a pin that isn't this version.
+import { existsSync, readFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { OPTIONS } from '../packages/cli/src/index.ts';
+import { docFiles, fetchProblems, stalePins } from './pin-docs-version.ts';
 
 const root = resolve(import.meta.dirname, '..');
 const GITHUB = 'https://github.com/deanbot/field-notes/blob/main/';
 const GLOBAL = ['--help', '--version', '-h', '-v'];
-
-/** Every markdown file that documents the project. */
-function docFiles(): string[] {
-  const files = ['README.md', 'CONTRIBUTING.md', 'PLAN.md', 'spec/SPEC.md'];
-  for (const entry of readdirSync(join(root, 'docs'), { recursive: true, withFileTypes: true })) {
-    if (entry.isFile() && entry.name.endsWith('.md')) {
-      files.push(relative(root, join(entry.parentPath, entry.name)));
-    }
-  }
-  for (const example of readdirSync(join(root, 'examples'))) {
-    if (existsSync(join(root, 'examples', example, 'README.md'))) {
-      files.push(`examples/${example}/README.md`);
-    }
-  }
-  for (const name of readdirSync(join(root, '.changeset'))) {
-    if (name.endsWith('.md') && name !== 'README.md') files.push(`.changeset/${name}`);
-  }
-  return files;
-}
+const { version } = JSON.parse(
+  readFileSync(join(root, 'packages/field-notes/package.json'), 'utf8'),
+) as { version: string };
 
 /** The code in a markdown file: each line of a fenced block, and each inline span. */
 function codeOf(text: string): string[] {
@@ -44,17 +30,18 @@ function codeOf(text: string): string[] {
   return code;
 }
 
-// `field-notes <command>`, run directly or through npx or pnpm, but not
-// `field-notes-<date>.zip`, `field-notes/vite` or `--field-notes-accent`.
-const COMMAND =
-  /(?:^|[\s$(`'"])(?:npx\s+(?:@deanbot\/)?|pnpm\s+(?:exec\s+)?)?field-notes\s+([a-z][a-z-]*)(.*)$/;
+// `field-notes <command>`, run directly, from a path, or as the pinned package
+// (`@deanbot/field-notes@1.0.0 serve`), but not `field-notes-<date>.zip`,
+// `field-notes/vite` or `--field-notes-accent`.
+const COMMAND = /(?:^|[\s$(`'"/])field-notes(?:@\S+)?\s+([a-z][a-z-]*)(.*)$/;
 
 /** The CLI command and options on a line of code, if it runs one. */
 function commandOn(line: string): { command: string; options: string[] } | undefined {
   const match = COMMAND.exec(line);
   if (!match) return undefined;
-  // A pipe or a comment ends the command; `a|b` inside brackets doesn't.
-  const rest = (match[2] ?? '').split(/\s\|\s|\s#\s|\s#$|;|&&/)[0] ?? '';
+  // A pipe, a comment or a closing backtick (in a fenced markdown snippet) ends the
+  // command; `a|b` inside brackets doesn't.
+  const rest = (match[2] ?? '').split(/\s\|\s|\s#\s|\s#$|;|&&|`/)[0] ?? '';
   const options = [...rest.matchAll(/(?:^|[\s[(])(--?[a-z][a-z-]*)/g)].map((m) => m[1] ?? '');
   return { command: match[1] ?? '', options };
 }
@@ -89,7 +76,7 @@ function tableOptions(text: string): string[] {
 }
 
 const problems: string[] = [];
-const counts = { files: 0, commands: 0, tableOptions: 0, attributes: 0, links: 0 };
+const counts = { files: 0, commands: 0, pins: 0, tableOptions: 0, attributes: 0, links: 0 };
 const widgetOptions = interfaceKeys('packages/widget/src/mount.ts', 'FieldNotesOptions');
 const elementNames = elementAttributes();
 const attributes = elementNames.map((name) => `data-${name}`);
@@ -97,14 +84,18 @@ if (widgetOptions.length < 10 || attributes.length < 5) {
   throw new Error('found too few widget options or script tag attributes: the parsing broke');
 }
 
-for (const file of docFiles()) {
+for (const file of docFiles(root)) {
   const text = readFileSync(join(root, file), 'utf8');
   counts.files++;
   const where = (what: string): void => {
     problems.push(`${file}: ${what}`);
   };
 
+  counts.pins += text.split('@deanbot/field-notes@').length - 1;
+  for (const pin of stalePins(text, version)) where(`${pin} isn't this version (${version})`);
+
   for (const line of codeOf(text)) {
+    for (const problem of fetchProblems(line)) where(problem);
     const found = commandOn(line);
     if (found) {
       counts.commands++;
@@ -151,6 +142,7 @@ for (const file of docFiles()) {
 }
 
 if (counts.commands === 0) problems.push('no CLI commands found in the docs: the parsing broke');
+if (counts.pins === 0) problems.push('no pinned version found in the docs: the parsing broke');
 for (const problem of problems) console.error(`  ✗ ${problem}`);
 const summary = Object.entries(counts)
   .map(([name, n]) => `${String(n)} ${name}`)
