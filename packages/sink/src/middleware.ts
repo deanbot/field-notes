@@ -1,6 +1,7 @@
 // `@deanbot/field-notes/middleware`: mounts the sink on a Connect or Express dev
 // server. In production it stands aside, unless forced.
 import { resolve } from 'node:path';
+import { guardNotesFolder } from './guard.ts';
 import { type SinkHandler, createSinkHandler } from './handler.ts';
 import { DEFAULT_ALLOWED_ORIGINS } from './origin.ts';
 import { prepareSinkDir } from './setup.ts';
@@ -15,8 +16,9 @@ export interface FieldNotesMiddlewareOptions {
 }
 
 /**
- * Takes notes at `/__field-notes`; other requests go to `next`. Mount it
- * before body parsers. A widget on the server's own pages gets the token
+ * Takes notes at `/__field-notes`, answers 404 for any path under the notes
+ * folder (mapped from the working directory), and passes other requests to
+ * `next`. Mount it before body parsers and any static file handler. A widget on the server's own pages gets the token
  * from there, so it needs no options, when the page is opened on this
  * machine; a page on another device needs `token` given, and `origins`.
  *
@@ -34,10 +36,11 @@ export function fieldNotesMiddleware(options: FieldNotesMiddlewareOptions = {}):
     };
   }
   const dir = resolve(options.dir ?? '.field-notes');
-  return createSinkHandler({
+  const sink = createSinkHandler({
     dir,
     token: prepareSinkDir(dir),
     allowedOrigins: [...DEFAULT_ALLOWED_ORIGINS, ...(options.origins ?? [])],
     tokenToSameOrigin: true,
   });
+  return guardNotesFolder(sink, dir, { roots: [process.cwd()] });
 }
