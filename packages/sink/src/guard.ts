@@ -2,7 +2,7 @@
 // server's own static file handling, so the folder is never served as a page
 // asset. Shared by the Vite plugin and the Connect middleware.
 import { realpathSync } from 'node:fs';
-import { isAbsolute, relative, resolve, sep } from 'node:path';
+import { isAbsolute, posix, relative, resolve, sep } from 'node:path';
 import type { SinkHandler } from './handler.ts';
 
 // The filesystems these platforms default to ignore case, so `/.FIELD-NOTES/`
@@ -39,6 +39,9 @@ export function isUnderDir(url: string, dirs: readonly string[], served: ServedR
   } catch {
     // A malformed escape: map the path as it was sent.
   }
+  // Resolve `.`, `..` and doubled slashes the way a static server does:
+  // `..` stops at `/`, so a path never maps above the root.
+  path = posix.resolve('/', path);
   const base = served.base ?? '/';
   if (base !== '/' && path.startsWith(base)) path = `/${path.slice(base.length)}`;
   const file = path.startsWith('/@fs/')

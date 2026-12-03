@@ -1,6 +1,6 @@
 import { mkdir, mkdtemp, realpath, rm, symlink } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { isUnderDir, namesOf } from './guard.ts';
 
@@ -82,9 +82,12 @@ describe('isUnderDir', () => {
   });
 
   it('matches nothing for a folder outside the root, except by /@fs/', () => {
-    const outside = join(tmpdir(), 'elsewhere-notes');
+    // A sibling of the root: `..` stops at `/`, as in a static server.
+    const outside = join(dirname(root), 'elsewhere-notes');
     expect(isUnderDir('/elsewhere-notes/x', [outside], { root })).toBe(false);
     expect(isUnderDir('/../elsewhere-notes/x', [outside], { root })).toBe(false);
+    expect(isUnderDir('/%2E%2E/elsewhere-notes/x', [outside], { root })).toBe(false);
+    expect(isUnderDir('/../../../../../../../elsewhere-notes/x', [outside], { root })).toBe(false);
     expect(isUnderDir(`/@fs${outside}/x`, [outside], { root })).toBe(true);
   });
 });
