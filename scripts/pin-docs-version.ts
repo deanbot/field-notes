@@ -48,27 +48,50 @@ export function stalePins(text: string, version: string): string[] {
 // A runner that downloads a package it doesn't find, then any flags, then the
 // package: `npx --no field-notes`, `pnpm dlx @deanbot/field-notes@1.0.0`.
 const RUNNER =
-  /\b(npx|bunx|pnpm\s+dlx|yarn\s+dlx)((?:\s+-\S+)*)\s+((?:@deanbot\/)?field-notes)(@\S*)?(\s+-\S*)?/g;
+  /\b(npx|bunx|pnpx|npm\s+(?:exec|x)|pnpm\s+dlx|yarn\s+dlx)((?:\s+-\S+)*)\s+((?:@deanbot\/)?field-notes)(@\S*)?(\s+-\S*)?/g;
+// A command that adds packages, then the rest of the line.
+const INSTALL =
+  /\b(npm\s+(?:install|i|add)|pnpm\s+(?:add|install|i)|yarn\s+(?:global\s+)?add|bun\s+(?:add|install|i))\b(.*)$/;
+// The scoped package, not a subpath such as `@deanbot/field-notes/vite`.
+const SCOPED = /@deanbot\/field-notes(?![\w/-])(@\S*)?/g;
+
+/** A pin that names nothing: absent, or a bare `@`. */
+const unpinned = (pin: string | undefined): boolean => !pin || pin === '@';
 
 /**
- * What's wrong with how a line of code runs the CLI: only `npx --no field-notes`
- * (the project's own bin, never installed) or the scoped package at a pinned
- * version may be run.
+ * What's wrong with how a line of code runs or installs the CLI: only
+ * `npx --no field-notes` (the project's own bin, never installed) or the scoped
+ * package at a pinned version may be run, and only a pinned version installed.
  */
 export function fetchProblems(line: string): string[] {
   const problems: string[] = [];
   for (const [, runner = '', flags = '', name = '', pin, option] of line.matchAll(RUNNER)) {
-    if (name === 'field-notes') {
-      if (runner !== 'npx' || !/\s--no(?=\s|$)/.test(flags)) {
+    const local = runner === 'npx' || /^npm\s/.test(runner);
+    // npx and npm exec install without asking when there's no terminal.
+    const yes = /(?:^|\s)(?:--yes|-y)(?=\s|$)/.test(flags);
+    const packageFlag = /\s--package[= ](\S+)/.exec(flags)?.[1];
+    if (packageFlag?.startsWith(PACKAGE)) {
+      if (unpinned(/^@deanbot\/field-notes(@\S*)?$/.exec(packageFlag)?.[1])) {
+        problems.push(`\`${runner} --package=${PACKAGE}\` isn't pinned: name its version`);
+      }
+    } else if (name === 'field-notes') {
+      if (!local || yes || !/\s--no(?=\s|$)/.test(flags)) {
         problems.push(`\`${runner} field-notes\` may download it: use \`npx --no field-notes\``);
       } else if (option && !/\s--(?=\s|$)/.test(flags)) {
         // npx's own parsing takes an option straight after `--no <name>`.
         problems.push(
-          `npx takes \`${option.trim()}\` as its own: write \`npx --no -- field-notes\``,
+          `${runner} takes \`${option.trim()}\` as its own: write \`${runner} --no -- field-notes\``,
         );
       }
-    } else if (!pin || pin === '@') {
+    } else if (unpinned(pin)) {
       problems.push(`\`${runner} ${PACKAGE}\` isn't pinned: name its version`);
+    }
+  }
+  const install = INSTALL.exec(line);
+  if (install) {
+    for (const [, pin] of (install[2] ?? '').matchAll(SCOPED)) {
+      if (unpinned(pin))
+        problems.push(`\`${install[1] ?? ''} ${PACKAGE}\` isn't pinned: name its version`);
     }
   }
   return problems;

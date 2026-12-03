@@ -61,6 +61,17 @@ describe('fetchProblems', () => {
       'field-notes list',
       '<dir>/node_modules/.bin/field-notes serve',
       'npm install --save-dev --save-exact @deanbot/field-notes@1.0.1',
+      'npm exec --no -- field-notes list',
+      'npm x --no -- field-notes list',
+      'npm exec @deanbot/field-notes@1.0.1 -- serve',
+      'npm exec --package=@deanbot/field-notes@1.0.1 -- field-notes serve',
+      'pnpx @deanbot/field-notes@1.0.1 serve',
+      'npm install -g @deanbot/field-notes@1.0.1',
+      'pnpm add -D @deanbot/field-notes@1.0.1',
+      'yarn add --dev @deanbot/field-notes@1.0.1',
+      'bun add -d @deanbot/field-notes@1.0.1',
+      'pnpm install --frozen-lockfile',
+      "import { fieldNotes } from '@deanbot/field-notes/vite';",
     ]) {
       expect(fetchProblems(line), line).toEqual([]);
     }
@@ -75,6 +86,14 @@ describe('fetchProblems', () => {
       'pnpm dlx field-notes list',
       'yarn dlx field-notes list',
       'run `npx field-notes tail` first',
+      'npm exec field-notes -- list',
+      'npm x field-notes -- list',
+      'pnpx field-notes list',
+      // npx and npm exec install without asking when there's no terminal.
+      'npx --no --yes field-notes list',
+      'npx -y --no field-notes list',
+      'npm exec --no --yes -- field-notes list',
+      'npm exec --package=@deanbot/field-notes -- field-notes serve',
     ]) {
       expect(fetchProblems(line), line).toHaveLength(1);
     }
@@ -93,6 +112,22 @@ describe('fetchProblems', () => {
       'npx --yes @deanbot/field-notes serve',
       'npx @deanbot/field-notes@ serve',
       'bunx @deanbot/field-notes',
+      'pnpx @deanbot/field-notes serve',
+      'npm exec @deanbot/field-notes -- serve',
+    ]) {
+      expect(fetchProblems(line), line).toHaveLength(1);
+    }
+  });
+
+  it('refuses an install of the package without a version', () => {
+    for (const line of [
+      'npm install --save-dev @deanbot/field-notes',
+      'npm install -g @deanbot/field-notes',
+      'npm i @deanbot/field-notes@',
+      'npm install --prefix <dir> --ignore-scripts @deanbot/field-notes',
+      'pnpm add -D @deanbot/field-notes',
+      'yarn add @deanbot/field-notes',
+      'bun add @deanbot/field-notes',
     ]) {
       expect(fetchProblems(line), line).toHaveLength(1);
     }
