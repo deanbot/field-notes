@@ -94,7 +94,7 @@ npx @deanbot/field-notes@1.0.2 serve --port 4747
 <script src="http://localhost:4747/widget.js" data-position="bottom-left"></script>
 ```
 
-The script tag also reads `data-enabled`, `data-trigger`, `data-offset`, `data-surface`, `data-screenshot`, `data-hotkey`, `data-endpoint` and `data-token`. The page must come from a loopback server, not `file://`; the [static page recipe](https://github.com/deanbot/field-notes/blob/main/docs/recipes/static-page.md) serves one with no dev server.
+The script tag also reads `data-enabled`, `data-trigger`, `data-offset`, `data-surface`, `data-screenshot`, `data-hotkey`, `data-endpoint` and `data-token`. The page must not come from `file://`: serve it from loopback (the [static page recipe](https://github.com/deanbot/field-notes/blob/main/docs/recipes/static-page.md) shows how), or from an origin given to `--origin`.
 
 To check the package before it runs, install that version to a folder of its own (`<dir>`, outside any project), verify it, and run its bin from there:
 

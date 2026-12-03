@@ -10,17 +10,17 @@ In a project with `@deanbot/field-notes` installed:
 npx --no field-notes serve --port 4747
 ```
 
-Outside a project, run `serve` from the pinned install in the [README](../../README.md#install). Notes land in `.field-notes/` in the directory `serve` runs from, or in `--dir <path>`.
+Outside a project, run `serve` from the pinned install in the [README](../../README.md#install): `<dir>/node_modules/.bin/field-notes serve --port 4747`. Notes land in `.field-notes/` in the directory `serve` runs from, or in `--dir <path>`.
 
 ## Add the script tag
 
 Put the tag in the page's `<head>`, or in the template that generates it:
 
 ```html
-<script src="http://localhost:4747/widget.js"></script>
+<script src="http://127.0.0.1:4747/widget.js"></script>
 ```
 
-It takes the same `data-*` attributes as any script-tag install, such as `data-position="bottom-left"`. For a page that's also published, add the tag only in the build you review.
+That's the address `serve` prints when it starts. It takes the same `data-*` attributes as any script-tag install, such as `data-position="bottom-left"`. For a page that's also published, add the tag only in the build you review.
 
 ## Serve the page from loopback
 
@@ -34,4 +34,11 @@ Then open `http://127.0.0.1:8765/report.html`, where `<site>` is the folder with
 
 ## Then
 
-The notes are in `.field-notes/` as usual: `npx --no field-notes list`, then the [batch triage recipe](batch-triage.md) or a [digest for a ticket](digest-to-an-issue.md).
+List the notes with the same `field-notes` that ran `serve`, in the same directory or with the same `--dir`:
+
+```sh
+npx --no field-notes list                     # in a project
+<dir>/node_modules/.bin/field-notes list      # from the pinned install
+```
+
+Then work through them with the [batch triage recipe](batch-triage.md) or a [digest for a ticket](digest-to-an-issue.md). Outside a project, run their commands the same way, with `<dir>/node_modules/.bin/field-notes` in place of `npx --no field-notes`.
