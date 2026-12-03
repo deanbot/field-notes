@@ -23,6 +23,7 @@ These are examples, not a complete list. Each has a recipe with the details, and
 - **Feeding an agent as you click around.** Run `npx --no field-notes tail --json` in the agent's session, and it picks up each note as you leave it. [Recipe](https://github.com/deanbot/field-notes/blob/main/docs/recipes/agent-tail-session.md).
 - **Walking through your own app, then fixing things in one go.** Leave notes as you go, then `npx --no field-notes list`, fix, and `npx --no field-notes resolve`. [Recipe](https://github.com/deanbot/field-notes/blob/main/docs/recipes/batch-triage.md).
 - **Preparing a demo on a staging build.** Build with export mode, open it with `?field-notes=1`, leave notes, and export a zip for whoever makes the changes. [Recipe](https://github.com/deanbot/field-notes/blob/main/docs/recipes/demo-prep-export-mode.md).
+- **Reviewing a page with no dev server.** A generated report or a docs build: serve it from loopback, run `field-notes serve` beside it, and add its script tag. [Recipe](https://github.com/deanbot/field-notes/blob/main/docs/recipes/static-page.md).
 - **Turning a review into a ticket.** `npx --no field-notes export --format md` gives one digest, grouped by page, to paste into an issue or a doc. [Recipe](https://github.com/deanbot/field-notes/blob/main/docs/recipes/digest-to-an-issue.md).
 
 ## Install
@@ -93,7 +94,7 @@ npx @deanbot/field-notes@1.0.2 serve --port 4747
 <script src="http://localhost:4747/widget.js" data-position="bottom-left"></script>
 ```
 
-The script tag also reads `data-enabled`, `data-trigger`, `data-offset`, `data-surface`, `data-screenshot`, `data-hotkey`, `data-endpoint` and `data-token`.
+The script tag also reads `data-enabled`, `data-trigger`, `data-offset`, `data-surface`, `data-screenshot`, `data-hotkey`, `data-endpoint` and `data-token`. The page must come from a loopback server, not `file://`; the [static page recipe](https://github.com/deanbot/field-notes/blob/main/docs/recipes/static-page.md) serves one with no dev server.
 
 To check the package before it runs, install that version to a folder of its own (`<dir>`, outside any project), verify it, and run its bin from there:
 
