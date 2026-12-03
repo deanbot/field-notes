@@ -89,7 +89,6 @@ describe('fetchProblems', () => {
       'npm exec field-notes -- list',
       'npm x field-notes -- list',
       'pnpx field-notes list',
-      // npx and npm exec install without asking when there's no terminal.
       'npx --no --yes field-notes list',
       'npx -y --no field-notes list',
       'npm exec --no --yes -- field-notes list',

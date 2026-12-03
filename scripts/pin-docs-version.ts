@@ -45,8 +45,8 @@ export function stalePins(text: string, version: string): string[] {
     .map((pin) => `${PACKAGE}@${pin}`);
 }
 
-// A runner that downloads a package it doesn't find, then any flags, then the
-// package: `npx --no field-notes`, `pnpm dlx @deanbot/field-notes@1.0.0`.
+// A package runner, then any flags, then the package: `npx --no field-notes`,
+// `pnpm dlx @deanbot/field-notes@1.0.0`.
 const RUNNER =
   /\b(npx|bunx|pnpx|npm\s+(?:exec|x)|pnpm\s+dlx|yarn\s+dlx)((?:\s+-\S+)*)\s+((?:@deanbot\/)?field-notes)(@\S*)?(\s+-\S*)?/g;
 // A command that adds packages, then the rest of the line.
@@ -67,7 +67,7 @@ export function fetchProblems(line: string): string[] {
   const problems: string[] = [];
   for (const [, runner = '', flags = '', name = '', pin, option] of line.matchAll(RUNNER)) {
     const local = runner === 'npx' || /^npm\s/.test(runner);
-    // npx and npm exec install without asking when there's no terminal.
+    // --yes/-y is refused even beside --no: the bare name may only run the project's own bin.
     const yes = /(?:^|\s)(?:--yes|-y)(?=\s|$)/.test(flags);
     const packageFlag = /\s--package[= ](\S+)/.exec(flags)?.[1];
     if (packageFlag?.startsWith(PACKAGE)) {
