@@ -26,8 +26,8 @@ Only a small activation stub ships in the build. The rest loads once the widget 
 Send the zip to whoever makes the changes. In their project:
 
 ```sh
-npx field-notes import field-notes-2026-10-14-0930.zip
-npx field-notes list
+npx --no field-notes import field-notes-2026-10-14-0930.zip
+npx --no field-notes list
 ```
 
 Importing the same zip twice is safe: notes already there are skipped. From there, it's the [batch triage recipe](batch-triage.md), or a [digest for a ticket](digest-to-an-issue.md).
